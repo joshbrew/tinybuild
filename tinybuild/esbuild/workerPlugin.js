@@ -125,6 +125,7 @@ export function workerPlugin({
             define: options.define,
             target: options.target,
             logLevel: options.logLevel,
+            logOverride: options.logOverride,
             external: options.external,
             alias: options.alias,
             nodePaths: options.nodePaths,

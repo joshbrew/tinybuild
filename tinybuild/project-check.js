@@ -35,7 +35,11 @@ export async function checkProject(
         build: true,
         serve: false,
         server: false,
-        tasks: undefined,
+        tasks: Object.fromEntries(
+          Object.entries(config.tasks || {}).filter(
+            ([, task]) => task.mode === "build",
+          ),
+        ),
         native: undefined,
         electron: false,
         tauri: false,

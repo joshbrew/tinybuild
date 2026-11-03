@@ -6,11 +6,15 @@ import ts from "typescript";
 import vm from "node:vm";
 import { validateConfig } from "../tinybuild/config-options.js";
 import { desktopDevelopment } from "../tinybuild/desktop.js";
+import { defaultBundler, bundle } from "../tinybuild/esbuild/bundler.js";
+import { defaultServer } from "../tinybuild/node_server/server.js";
+import { fixture } from "./helpers.js";
 import {
   annotateExampleConfig,
   annotateReadmeConfig,
   exampleConfigs,
   syncExampleConfigs,
+  blockExplanations,
 } from "../scripts/sync-example-configs.js";
 
 const template = await fs.readFile(
@@ -122,6 +126,142 @@ test("the template puts familiar build, server and reload settings before advanc
     ["delay", "readinessPath"],
   ])
     assert.ok(position(early) < position(late), early + " before " + late);
+});
+
+function commentedSetting(group, key) {
+  const section = group
+    ? new RegExp("^  " + group + ": \\{[\\s\\S]*?^  \\},", "m").exec(
+        template,
+      )?.[0]
+    : template;
+  assert.ok(section, group);
+  const indent = group ? "    " : "  ";
+  const value = new RegExp("^" + indent + "// " + key + ": (.*),$", "m").exec(
+    section,
+  )?.[1];
+  assert.ok(
+    value !== undefined,
+    "Keep a commented value for " + [group, key].filter(Boolean).join("."),
+  );
+  return JSON.parse(value);
+}
+
+test("defaults and feature opt-ins stay commented beside their explanations", () => {
+  for (const key of [
+    "bundleESM",
+    "bundleTypes",
+    "bundleNode",
+    "bundleHTML",
+    "bundleIIFE",
+    "bundleCommonJS",
+  ])
+    assert.equal(commentedSetting("bundler", key), true, key);
+  assert.equal(
+    commentedSetting("bundler", "includeDefaultPlugins"),
+    defaultBundler.includeDefaultPlugins,
+  );
+  for (const key of [
+    "delay",
+    "portRetries",
+    "precompressed",
+    "readinessPath",
+    "shutdownTimeout",
+    "requestTimeout",
+    "responseTimeout",
+    "python",
+  ])
+    assert.equal(commentedSetting("server", key), defaultServer[key], key);
+  for (const key of [
+    "build",
+    "serve",
+    "stats",
+    "production",
+    "frozen",
+    "strictConfig",
+  ])
+    assert.equal(commentedSetting("", key), true, key);
+  assert.equal(commentedSetting("bundler", "blobWorkers"), true);
+  assert.equal(commentedSetting("bundler", "autoInstall"), true);
+  assert.equal(commentedSetting("bundler", "bundleGzip"), true);
+  assert.equal(commentedSetting("server", "open"), true);
+  assert.equal(commentedSetting("server", "reloadscripts"), true);
+  assert.equal(commentedSetting("server", "hotreloadTransport"), "ws");
+  assert.equal(commentedSetting("server", "spa"), "index.html");
+  assert.match(template, /Optional objects, paths and names are examples/);
+});
+
+test("block explanations remain comments when optional settings are enabled", async () => {
+  const enabled = template.replace(/^(\s*)\/\/ ?/gm, "$1");
+  await transform(enabled, { loader: "js", logLevel: "silent" });
+  assert.match(
+    template,
+    /\/\*[\s\S]*Build once and stop[\s\S]*?\*\/\s*\/\/ build: true/,
+  );
+  assert.doesNotMatch(
+    template,
+    /\/\/\s+(?:Set true|The default|Run `|BUDGETS:|DIAGNOSTICS:)/,
+  );
+  const source = `// @ts-check\n// Explain the example.\n// Keep the settings separate.\n// console.log('optional code');\nconst text=\`// Keep this literal line\n// Keep this one too\`;\nexport default {\n// bundler: false,\n// A useful value.\nserver: false, metadata:{text}\n};`;
+  const converted = blockExplanations(source);
+  assert.equal(await executable(converted), await executable(source));
+  assert.equal(blockExplanations(converted), converted);
+  assert.ok(
+    converted.includes(
+      "/*\n * Explain the example.\n * Keep the settings separate.\n */",
+    ),
+  );
+  assert.ok(converted.includes("// bundler: false,"));
+  assert.ok(converted.startsWith("// @ts-check\n"));
+  assert.ok(converted.includes("// console.log('optional code');"));
+  assert.ok(
+    converted.includes("`// Keep this literal line\n// Keep this one too`"),
+  );
+});
+
+test("uncommenting the documented asset loaders retains binary-safe defaults", async (t) => {
+  const section = /^    \/\/ loader: \{[\s\S]*?^    \/\/ \},/m.exec(
+    template,
+  )?.[0];
+  assert.ok(section);
+  const object = vm.runInNewContext(
+    "({" +
+      section
+        .split("\n")
+        .map((line) => line.replace(/^    \/\/ ?/, ""))
+        .join("\n") +
+      "})",
+  );
+  const loader = JSON.parse(JSON.stringify(object.loader));
+  for (const [extension, value] of Object.entries(loader))
+    assert.equal(value, defaultBundler.loader[extension], extension);
+  const wasm = Buffer.from([0, 97, 115, 109, 1, 0, 0, 0]);
+  const cwd = await fixture(t, {
+    "index.js":
+      'import xml from "./data.xml";import shader from "./shader.wgsl";import source from "./module.wat";import wasm from "./module.wasm";console.log(xml,shader,source,wasm);',
+    "data.xml": "<item>text import</item>",
+    "shader.wgsl": "@compute @workgroup_size(1) fn main(){}",
+    "module.wat": "(module)",
+    "module.wasm": wasm,
+  });
+  const settings = {
+    absWorkingDir: cwd,
+    entryPoints: ["index.js"],
+    outfile: "dist/index",
+    autoInstall: false,
+    write: false,
+  };
+  const baseline = await bundle(settings);
+  const customized = await bundle({ ...settings, loader });
+  assert.deepEqual(
+    customized[0].browser.outputFiles.map((file) => ({
+      path: file.path,
+      contents: file.contents,
+    })),
+    baseline[0].browser.outputFiles.map((file) => ({
+      path: file.path,
+      contents: file.contents,
+    })),
+  );
 });
 
 test("the full commented Electron and Tauri objects can be enabled without contradictory settings", async () => {
@@ -240,7 +380,10 @@ test("every example includes the current full commented config reference", async
   const comments = template
     .split(/\r?\n/)
     .map((line) => line.trim())
-    .filter((line) => line.startsWith("//") || line.startsWith("/**"));
+    .filter(
+      (line) =>
+        line.startsWith("//") || line.startsWith("/*") || line.startsWith("*"),
+    );
   for (const filename of files) {
     const source = await fs.readFile(filename, "utf8");
     for (const comment of comments)
@@ -311,8 +454,8 @@ test("refreshing documentation retains options uncommented inside reference bloc
   );
   const edited = source.replace("// minify: true,", "minify: false,");
   const nextTemplate = template.replace(
-    "// BUILD SIZE: print how many bytes were built and how long each build took.",
-    "// BUILD SIZE: Updated documentation.",
+    "BUILD SIZE: print how many bytes were built and how long each build took.",
+    "BUILD SIZE: Updated documentation.",
   );
   const refreshed = await annotateExampleConfig(edited, nextTemplate);
   assert.equal(await executable(refreshed), await executable(edited));

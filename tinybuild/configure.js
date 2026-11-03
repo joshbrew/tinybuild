@@ -131,7 +131,7 @@ export async function writeConfigEdits(
     },
     2,
   );
-  const block = `${start}\n// Values selected with tinybuild config. Original comments and code remain above.\n{\nconst edits = ${jsonEdits};\nfor (const key of ['bundler','server']) {\n  if (key==='bundler' && edits.bundler?.outdir && !Object.hasOwn(edits.bundler,'outfile')) edits.bundler = {...edits.bundler,outfile:undefined};\n  if (edits[key] && !Array.isArray(edits[key]) && ${reference}[key] && !Array.isArray(${reference}[key])) edits[key] = {...${reference}[key],...edits[key]};\n}\nObject.assign(${reference}, edits);\n}\n${cjs ? "" : "export default " + reference + ";\n"}${end}\n`;
+  const block = `${start}\n/* Values selected with tinybuild config. Original comments and code remain above. */\n{\nconst edits = ${jsonEdits};\nfor (const key of ['bundler','server']) {\n  if (key==='bundler' && edits.bundler?.outdir && !Object.hasOwn(edits.bundler,'outfile')) edits.bundler = {...edits.bundler,outfile:undefined};\n  if (edits[key] && !Array.isArray(edits[key]) && ${reference}[key] && !Array.isArray(${reference}[key])) edits[key] = {...${reference}[key],...edits[key]};\n}\nObject.assign(${reference}, edits);\n}\n${cjs ? "" : "export default " + reference + ";\n"}${end}\n`;
   const result = base.trimEnd() + "\n\n" + block;
   await transform(result, { loader: "js", format: cjs ? "cjs" : "esm" });
   if (dryRun) return { filename, source: result, backup: undefined };

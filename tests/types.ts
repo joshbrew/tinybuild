@@ -27,6 +27,34 @@ import {
 } from "tinybuild";
 import { createHotContext } from "tinybuild/client/hot";
 import { watchAppLifecycle } from "tinybuild/client/native";
+import { loadWasm, loadEmscripten } from "tinybuild/client/wasm";
+import { readFile } from "node:fs/promises";
+void readFile("engine.wasm").then((bytes) => loadWasm(bytes));
+void loadWasm(new Uint8Array([0, 97, 115, 109]));
+void loadWasm(
+  "module.wasm",
+  { env: { log: (value: number) => value } },
+  { signal: AbortSignal.abort() },
+);
+const emscripten = loadEmscripten(
+  async (options: {
+    locateFile?: (name: string, prefix: string) => string;
+    debug?: boolean;
+  }) => ({ debug: options.debug }),
+  { files: { "engine.wasm": "module.wasm" }, debug: true },
+);
+void emscripten;
+const wasmBuild: import("tinybuild").TaskConfig = {
+  mode: "build",
+  command: "emcc",
+  args: ["engine.cpp", "-o", "{outdir}/engine.js"],
+  watch: ["engine.cpp"],
+  outputs: {
+    "engine.js": "generated/engine.js",
+    "engine.wasm": "generated/engine.wasm",
+  },
+};
+void wasmBuild;
 void bundle(
   {},
   {

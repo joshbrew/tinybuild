@@ -69,7 +69,7 @@ function referenceBlock(name, lines) {
   ].join("\n");
 }
 
-function removeReferences(source) {
+function commentRanges(source) {
   const { file } = parse(source);
   const comments = new Map();
   function collect(node) {
@@ -81,7 +81,88 @@ function removeReferences(source) {
     for (const child of node.getChildren(file)) collect(child);
   }
   collect(file);
-  const ranges = [...comments.values()].sort((a, b) => a.pos - b.pos);
+  return [...comments.values()].sort((a, b) => a.pos - b.pos);
+}
+
+// Keep disabled code as // settings, and explanations as visually distinct blocks.
+// AST comment ranges prevent strings and template literals from being rewritten.
+export function blockExplanations(source) {
+  const edits = [];
+  for (const range of commentRanges(source)) {
+    const comment = source.slice(range.pos, range.end);
+    if (!comment.startsWith("//")) continue;
+    const nested = /^\/\/ ( +)\/\/ ?(.*)$/.exec(comment);
+    const content = nested ? nested[2] : comment.replace(/^\/\/ ?/, "");
+    if (!content.trim()) continue;
+    if (!nested) {
+      if (
+        /^(?:@ts-|eslint|prettier-|[#@]\s*source(?:Mapping)?URL=|tinybuild:)/.test(
+          content,
+        )
+      )
+        continue;
+      const code = ts.createSourceFile(
+        "optional.js",
+        content,
+        ts.ScriptTarget.Latest,
+        true,
+        ts.ScriptKind.JS,
+      );
+      if (
+        !code.parseDiagnostics.length &&
+        code.statements.some(
+          (node) =>
+            !ts.isExpressionStatement(node) ||
+            !ts.isIdentifier(node.expression),
+        )
+      )
+        continue;
+    }
+    if (
+      !nested &&
+      (/^\s/.test(content) ||
+        /^(?:[a-z_$][\w$]*|"[^"]+")\s*:.*[,\[{]\s*$|^[}\]),{]/.test(content))
+    )
+      continue;
+    const prefix = source.slice(
+      source.lastIndexOf("\n", range.pos - 1) + 1,
+      range.pos,
+    );
+    const indent = /^\s*$/.test(prefix) ? prefix + (nested?.[1] || "") : "";
+    const previous = edits.at(-1);
+    if (
+      previous &&
+      previous.indent === indent &&
+      /^\r?\n[ \t]*$/.test(source.slice(previous.end, range.pos))
+    ) {
+      previous.end = range.end;
+      previous.lines.push(content);
+    } else
+      edits.push({
+        ...range,
+        indent,
+        extra: nested?.[1] || "",
+        lines: [content],
+      });
+  }
+  for (const edit of edits.reverse()) {
+    const lines = edit.lines.map((line) => line.replaceAll("*/", "* /"));
+    const text =
+      lines.length === 1
+        ? "/* " + lines[0] + " */"
+        : "/*\n" +
+          lines.map((line) => edit.indent + " * " + line).join("\n") +
+          "\n" +
+          edit.indent +
+          " */";
+    source =
+      source.slice(0, edit.pos) + edit.extra + text + source.slice(edit.end);
+  }
+  return source;
+}
+
+function removeReferences(source) {
+  const ranges = commentRanges(source);
   const removals = [];
   let inside = false;
   for (const range of ranges) {
@@ -98,7 +179,7 @@ function removeReferences(source) {
 // Only documentation is replaced. Active example code, imports, plugins and macros
 // remain editable outside these blocks; the template is the single reference source.
 export async function annotateExampleConfig(source, template) {
-  source = removeReferences(source).trimStart();
+  source = blockExplanations(removeReferences(source)).trimStart();
   // Keep even short active option objects on separate lines in the examples.
   // Prettier preserves objects whose opening brace is followed by a newline.
   const breaks = [];
@@ -139,10 +220,24 @@ export async function annotateExampleConfig(source, template) {
     );
     return lines.map((line) => (line.trim() ? line.slice(indent) : ""));
   };
-  const commentLines = (text) =>
-    sectionLines(text).map((line) =>
-      !line ? "" : line.trimStart().startsWith("//") ? line : `// ${line}`,
-    );
+  const commentLines = (text) => {
+    let block = false;
+    return sectionLines(text).map((line) => {
+      const documentation = block || line.trimStart().startsWith("/*");
+      if (documentation) block = !line.includes("*/");
+      return !line || documentation || line.trimStart().startsWith("//")
+        ? line
+        : `// ${line}`;
+    });
+  };
+  const disabledObjectLines = (text) => {
+    let block = false;
+    return sectionLines(text).map((line) => {
+      const documentation = block || line.trimStart().startsWith("/*");
+      if (documentation) block = !line.includes("*/");
+      return !line ? "" : documentation ? "  " + line : "//   " + line;
+    });
+  };
   for (const [name, templateProperty] of [
     ["bundler", templateBundler],
     ["server", templateServer],
@@ -176,7 +271,7 @@ export async function annotateExampleConfig(source, template) {
           text:
             "\n\n" +
             referenceBlock(name, [
-              "// Full option reference. Edit an existing key above instead of adding it twice.",
+              "/* Full option reference. Edit an existing key above instead of adding it twice. */",
               ...lines,
             ]) +
             "\n",
@@ -184,7 +279,7 @@ export async function annotateExampleConfig(source, template) {
     } else {
       rootBlocks.push(
         referenceBlock(name, [
-          `// To enable ${name}, replace ${name}: false with this object (or add it if absent).`,
+          `/* To enable ${name}, replace ${name}: false with this object (or add it if absent). */`,
           `// ${name}: {`,
           ...commentLines(
             template
@@ -192,10 +287,8 @@ export async function annotateExampleConfig(source, template) {
               .trim()
               .split(/\n\s*\n/)
               .at(-1),
-          ).map((line) => "//   " + line),
-          ...sectionLines(contents).map((line) =>
-            line ? `//   ${line}` : "//",
-          ),
+          ).map((line) => "  " + line),
+          ...disabledObjectLines(contents),
           "// },",
         ]),
       );
@@ -203,8 +296,8 @@ export async function annotateExampleConfig(source, template) {
   }
   rootBlocks.push(
     referenceBlock("options", [
-      "// More options. Edit existing keys above; uncomment only the features you need.",
-      "// If this example calls nativeApp(...), edit its options there when using the macro.",
+      "/* More options. Edit existing keys above; uncomment only the features you need. */",
+      "/* If this example calls nativeApp(...), edit its options there when using the macro. */",
       ...commentLines(
         template.slice(templateServer.end + 1, reference.object.end - 1),
       ),
@@ -235,8 +328,8 @@ export async function annotateExampleConfig(source, template) {
   source =
     referenceBlock("guide", [
       header,
-      "// This example includes the full default reference; its active settings implement the demo.",
-      "// Reference blocks are refreshed by npm run sync:example-configs in the repository root.",
+      "/* This example includes the full default reference; its active settings implement the demo. */",
+      "/* Reference blocks are refreshed by npm run sync:example-configs in the repository root. */",
     ]) +
     "\n" +
     source;

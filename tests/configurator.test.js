@@ -78,6 +78,7 @@ test("guided ESM edits preserve code/comments, back up originals, and update a s
     "utf8",
   );
   assert.ok(next.includes("// Keep this comment"));
+  assert.match(next, /\/\* Values selected with tinybuild config\.[^\n]+\*\//);
   assert.equal(next.match(/tinybuild:config:start/g).length, 1);
 });
 test("config editor supports CommonJS, preview, cancellation and refuses malformed or concurrently changed source", async (t) => {

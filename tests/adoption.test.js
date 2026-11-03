@@ -439,14 +439,25 @@ test("shipped starter recipes stay synchronized, build and keep complete config 
       /\]\(\.\.\//,
       "Starter links must stay inside the created app",
     );
-    const config = await loadConfig("tinybuild.config.js", cwd, true);
-    // This test uses the repository's installed TypeScript, while a starter
-    // declares it explicitly when declarations are requested.
-    const result = await checkProject(config, {
-      cwd,
-      stage: recipe.name === "native_shells",
-    });
-    assert.equal(result.ok, true, recipe.name);
+    // Supply the package a user installs before running a starter. Keep the
+    // fixture isolated while allowing its optional client-helper imports.
+    const installed = path.join(cwd, "node_modules/tinybuild");
+    await fs.mkdir(path.dirname(installed), { recursive: true });
+    await fs.symlink(
+      fileURLToPath(new URL("../", import.meta.url)),
+      installed,
+      process.platform === "win32" ? "junction" : "dir",
+    );
+    try {
+      const config = await loadConfig("tinybuild.config.js", cwd, true);
+      const result = await checkProject(config, {
+        cwd,
+        stage: ["native_shells", "cpp_sidecar"].includes(recipe.name),
+      });
+      assert.equal(result.ok, true, recipe.name);
+    } finally {
+      await fs.unlink(installed);
+    }
     assert.match(
       await fs.readFile(path.join(cwd, "TINYBUILD_AGENT.md"), "utf8"),
       /schemaVersion/,

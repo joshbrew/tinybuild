@@ -24,6 +24,8 @@ export async function syncStarters({ check = false } = {}) {
             "ios",
             "mobile_dist",
             ".tinybuild",
+            "target",
+            "generated",
           ].includes(entry.name) ||
           /(?:\.log|\.bak|\.tgz|package-lock\.json)$/.test(entry.name)
         )

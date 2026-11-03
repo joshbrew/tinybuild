@@ -1,0 +1,5 @@
+cmake_minimum_required(VERSION 3.20)
+project(tinybuild_cpp_backend LANGUAGES CXX)
+add_executable(tinybuild-math-backend backend.cpp)
+target_compile_features(tinybuild-math-backend PRIVATE cxx_std_17)
+set_target_properties(tinybuild-math-backend PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")

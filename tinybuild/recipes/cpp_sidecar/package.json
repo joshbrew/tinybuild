@@ -1,0 +1,16 @@
+{
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "tinybuild",
+    "build": "tinybuild build",
+    "check": "tinybuild check",
+    "native:dev": "tinybuild --profile dev",
+    "native:release": "tinybuild build --profile release",
+    "native:installer": "tinybuild build --profile installer"
+  },
+  "name": "tinybuild-app",
+  "devDependencies": {
+    "tinybuild": "^1.1.1"
+  }
+}

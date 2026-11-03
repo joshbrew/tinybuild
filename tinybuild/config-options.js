@@ -2,6 +2,7 @@ import { electronLaunchOptions, tauriCommand } from "./desktop.js";
 import { validateServerTools } from "./server-tools.js";
 import { remotePlan } from "./remote.js";
 import { validateChecks } from "./checks-config.js";
+import { taskOrder } from "./tasks.js";
 const names = (text) => text.split(/\s+/).filter(Boolean);
 // Tinybuild-owned fields. Ordinary esbuild fields remain an upstream API.
 export const configOptions = {
@@ -17,7 +18,9 @@ export const configOptions = {
   native: names(
     "id name author description license version buildNumber profile profiles targets icons devUrl devHost env plugins presets permissions signing capacitor tauri",
   ),
-  tasks: names("command args cwd env dependsOn mode ready timeout watch delay"),
+  tasks: names(
+    "command args cwd env dependsOn mode ready timeout watch delay outputs",
+  ),
   budgets: names(
     "totalBytes entryBytes gzipBytes brotliBytes growthBytes onExceed",
   ),
@@ -245,6 +248,11 @@ export function validateConfig(
   for (const [name, task] of Object.entries(config.tasks || {})) {
     if (!object(task)) issue("tasks." + name, "Expected a task object");
     else checkKeys(task, configOptions.tasks, "tasks." + name + ".");
+  }
+  try {
+    taskOrder(config.tasks);
+  } catch (error) {
+    issue("tasks", error.message);
   }
   if (config.remotes !== undefined) {
     if (!object(config.remotes))

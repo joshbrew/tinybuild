@@ -179,6 +179,7 @@ export function isWatchedFile(
 ) {
   const absolute = path.resolve(cwd, filename);
   if (/\.tinybuild-gzip\.tmp$/.test(absolute)) return false;
+  if (/\.tinybuild-task\.tmp$/.test(absolute)) return false;
   if (/^\.tinybuild-config-.*\.[cm]js$/.test(path.basename(absolute)))
     return false;
   if (

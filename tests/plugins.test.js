@@ -120,6 +120,23 @@ test("nested worker diagnostics honor parent silence and explicit worker logging
   }
 });
 
+test("worker builds inherit diagnostic overrides from their parent", async (t) => {
+  const root = await fixture(t, {
+    "index.js": 'import url from "./task.worker.js";console.log(url);',
+    "task.worker.js": "self.postMessage(import.meta.url);",
+  });
+  const config = {
+    absWorkingDir: root,
+    entryPoints: ["index.js"],
+    outfile: "dist/index",
+    autoInstall: false,
+    logLevel: "silent",
+    logOverride: { "empty-import-meta": "error" },
+  };
+  await assert.rejects(bundle(config), /import\.meta/);
+  await bundle({ ...config, logOverride: { "empty-import-meta": "silent" } });
+});
+
 test("Node workers receive usable runtime paths", async (t) => {
   const root = await fixture(t, {
     "package.json": '{"type":"module"}',

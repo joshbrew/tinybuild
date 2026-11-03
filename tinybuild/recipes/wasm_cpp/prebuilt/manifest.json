@@ -1,0 +1,8 @@
+{
+  "compiler": "Emscripten 6.0.13",
+  "source": "7bd7d763adc81e15e3dec6aaf1b4a94ef2cbaf9ce67a517c8c862ee3bee115a4",
+  "files": {
+    "engine.mjs": "1db41420fc94709f3c99759cccae90f7775f87c04bfc73346c3d4f6c4f7d4c56",
+    "engine.wasm": "2d2d7a798175a338164e21731a88bdb0447fdeb660e9981d7fbfe043720def70"
+  }
+}

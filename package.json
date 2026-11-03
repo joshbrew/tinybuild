@@ -33,6 +33,10 @@
     "./client/native": {
       "types": "./tinybuild/client/native.d.ts",
       "default": "./tinybuild/client/native.js"
+    },
+    "./client/wasm": {
+      "types": "./tinybuild/client/wasm.d.ts",
+      "default": "./tinybuild/client/wasm.js"
     }
   },
   "files": [
@@ -68,6 +72,7 @@
     "test:native:ui": "node scripts/check-native-ui.js",
     "test:native:sidecars": "node scripts/check-sidecars.js",
     "test:native:signature": "node scripts/verify-native-signature.js",
+    "test:cpp": "node scripts/check-cpp.js",
     "test:mobile": "node scripts/check-mobile.js",
     "test:stacks": "node scripts/check-stacks.js",
     "test:stacks:browser": "node scripts/check-stack-browser.js",

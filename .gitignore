@@ -18,6 +18,9 @@ examples/**/src-tauri/
 .test-platform/
 .test-stacks/
 .test-native/
+examples/wasm_cpp/generated/
+examples/wasm_rust/generated/
+examples/wasm_rust/native/target/
 __pycache__/
 examples/**/android/
 examples/**/ios/

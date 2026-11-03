@@ -19,12 +19,12 @@ import { nativeDeclarations } from "./nativeDeclarations.js";
 export const defaultBundler = {
   bundleBrowser: false, //create plain js build? Can include globals and init scripts
   bundleESM: false, //create esm module js files
-  bundleTypes: false, //create .d.ts files, the entry point must be a typescript file! (ts, tsx, etc)
+  bundleTypes: false, // Write declarations independently of the JavaScript formats; JS or TS entries work.
   bundleNode: false, //create node platform plain js build, specify platform:'node' to do the rest of the files
-  bundleIIFE: false, //create an iife build, this is compiled temporarily to create the types files and only saved with bundleIIFE:true
+  bundleIIFE: false, // Create a self-running browser script with the .iife.js suffix in multi-format builds.
   bundleCommonJS: false, //cjs format outputted as .cjs
   bundleHTML: false, //wrap the first entry point file as a plain js script in a boilerplate html file, frontend scripts can be run standalone like a .exe!
-  entryPoints: ["index.js"], //entry point file(s). These can include .js, .mjs, .ts, .jsx, .tsx, or other javascript files. Make sure your entry point is a ts file if you want to generate types
+  entryPoints: ["index.js"], // App/library entry files. TypeScript entries provide the most precise declarations.
   outfile: "dist/index", //exit point file, will append .js as well as indicators like .esm.js, .node.js for other build flags
   //outdir:'dist'               //exit point files, define for multiple bundle files
   bundle: true,
@@ -45,6 +45,9 @@ export const defaultBundler = {
     ".xml": "text",
     ".xhtml": "text",
     ".md": "text",
+    ".wgsl": "text",
+    ".wat": "text",
+    ".wast": "text",
     ".gitignore": "file",
     ".wasm": "file",
     ".png": "file",
@@ -100,7 +103,6 @@ export const defaultBundler = {
     ".stl": "file",
     ".glsl": "text",
     ".hlsl": "text",
-    ".wgsl": "text",
     ".spirv": "text",
     ".py": "file",
     ".cpy": "file",

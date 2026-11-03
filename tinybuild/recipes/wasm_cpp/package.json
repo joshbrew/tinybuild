@@ -1,0 +1,13 @@
+{
+  "name": "tinybuild-app",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "tinybuild",
+    "build": "tinybuild build",
+    "check": "tinybuild check"
+  },
+  "devDependencies": {
+    "tinybuild": "^1.1.1"
+  }
+}

@@ -161,37 +161,37 @@ export interface BundlerConfig extends Omit<BuildOptions, "outfile"> {
   bundleBrowser?: boolean | BuildOptions;
 
   /**
-   * Build JavaScript modules for <script type="module"> or import statements.
+   * Set true to build modules for <script type="module"> or import statements.
    * @tinybuildOption bundler.bundleESM
    */
   bundleESM?: boolean | BuildOptions;
 
   /**
-   * Build code for Node.js, such as a backend server or command-line tool.
+   * Set true to build code for Node.js, such as a backend or command-line tool.
    * @tinybuildOption bundler.bundleNode
    */
   bundleNode?: boolean | BuildOptions;
 
   /**
-   * Build CommonJS files for programs that use require().
+   * Set true to build CommonJS files for programs that use require().
    * @tinybuildOption bundler.bundleCommonJS
    */
   bundleCommonJS?: boolean | BuildOptions;
 
   /**
-   * Build a self-running browser script with the .iife.js suffix in multi-format builds.
+   * Set true to build a self-running script with .iife.js in multi-format builds.
    * @tinybuildOption bundler.bundleIIFE
    */
   bundleIIFE?: boolean | BuildOptions;
 
   /**
-   * Create .d.ts files so other TypeScript projects know your exported types. Install TypeScript 5.6+, 6.x or 7.x in your project to generate these files. TypeScript entries give the most precise types; JavaScript entries work too.
+   * Set true to create .d.ts files so TypeScript projects know your exported types. Install TypeScript 5.6+, 6.x or 7.x in your project to generate these files. TypeScript entries give the most precise types; JavaScript entries work too.
    * @tinybuildOption bundler.bundleTypes
    */
   bundleTypes?: boolean;
 
   /**
-   * Make one extra HTML file you can open or share without a web server. Includes scripts, styles, workers, WebAssembly and imported file assets. Native staging uses this generated page as its entry page too.
+   * Set true to make an HTML file you can open or share without a web server. Includes scripts, styles, workers, WebAssembly and imported file assets. Native staging uses this generated page as its entry page too.
    * @tinybuildOption bundler.bundleHTML
    */
   bundleHTML?: boolean;
@@ -221,7 +221,7 @@ export interface BundlerConfig extends Omit<BuildOptions, "outfile"> {
   workerBundler?: BuildOptions;
 
   /**
-   * Choose "module" for browser workers that use JavaScript module features. Workers can create other workers too.
+   * Browser workers use classic scripts by default; set "module" for module workers. Leave this unset for Node workers; they use modules. Workers can nest too.
    * @tinybuildOption bundler.workerType
    */
   workerType?: "module" | "classic";
@@ -295,7 +295,7 @@ export interface ServerConfig {
   cwd?: string;
 
   /**
-   * Folder containing files people can request. Files are read fresh.
+   * Folder containing files people can request. Files are read fresh. Default: "." during development, "dist" in production. Leave commented to keep that automatic choice in both modes. Example: change this to "public" if that folder contains your served files.
    * @tinybuildOption server.root
    */
   root?: string;
@@ -319,13 +319,13 @@ export interface ServerConfig {
   port?: number;
 
   /**
-   * If this port is busy during development, try this many following ports. The printed URL always shows the port actually chosen. 0 disables retries. Production always uses the exact configured port so deployments stay predictable.
+   * If this port is busy during development, try this many following ports. The printed URL always shows the port actually chosen. 0 disables retries. Production always uses the exact configured port so deployments stay predictable. Set 5 to try five following ports; 0 is the default.
    * @tinybuildOption server.portRetries
    */
   portRetries?: number;
 
   /**
-   * Open the browser when the CLI starts. Use "/settings" for a particular page. This opens once at startup, rather than opening another tab after each save.
+   * Set true to open the browser when the CLI starts, or "/settings" for that page. This opens once at startup, rather than opening another tab after each save.
    * @tinybuildOption server.open
    */
   open?: boolean | string;
@@ -420,7 +420,7 @@ export interface ServerConfig {
   allowedOrigins?: string[];
 
   /**
-   * Replace changed scripts without refreshing the whole page. Use tinybuild/client/hot to save state and clean up timers or listeners.
+   * Replace changed scripts without refreshing the whole page. Use tinybuild/client/hot to save state and clean up timers or listeners. Set true to enable this; false uses a whole-page refresh.
    * @tinybuildOption server.reloadscripts
    */
   reloadscripts?: boolean;
@@ -493,7 +493,7 @@ export interface ServerConfig {
   precompressed?: boolean;
 
   /**
-   * Show this HTML for app routes like /settings; your app chooses the page. Missing file URLs and API requests still return 404.
+   * Set "index.html" for app routes like /settings; your app chooses the page. Missing file URLs and API requests still return 404.
    * @tinybuildOption server.spa
    */
   spa?: boolean | string;
@@ -517,7 +517,7 @@ export interface ServerConfig {
   >;
 
   /**
-   * Connect the Node server's Python relay to a backend on this port. The CLI option mode=python also starts Tinybuild's Python backend.
+   * Connect the Node server's Python relay to a backend on this port. The CLI option mode=python also starts Tinybuild's Python backend. false disables the relay. Set 7000 to connect to a backend on port 7000.
    * @tinybuildOption server.python
    */
   python?: number | false;
@@ -560,31 +560,31 @@ export interface Config {
   server?: ServerConfig | false;
 
   /**
-   * Build once and stop. Do not enable build and serve at the same time.
+   * Build once and stop; leaving this commented keeps development running. Do not enable build and serve at the same time.
    * @tinybuildOption build
    */
   build?: boolean;
 
   /**
-   * Serve files that already exist, without building or copying them first.
+   * Set true to serve existing files without building or copying them first.
    * @tinybuildOption serve
    */
   serve?: boolean;
 
   /**
-   * Prepare production output: no reload, no package installs, cached URL imports. The server uses dist as its default public folder in this mode.
+   * DEPLOYMENT: normally Tinybuild builds, serves and watches for edits. Prepare production output: no reload, no package installs, cached URL imports. The server uses dist as its default public folder in this mode. Set true for deployment; false keeps the development behavior.
    * @tinybuildOption production
    */
   production?: boolean;
 
   /**
-   * Prevent installs and new URL downloads without changing the server mode.
+   * Prevent installs and new URL downloads without changing the server mode. Set true to require packages and URL imports to be available already.
    * @tinybuildOption frozen
    */
   frozen?: boolean;
 
   /**
-   * BUILD SIZE: print how many bytes were built and how long each build took.
+   * BUILD SIZE: print how many bytes were built and how long each build took. Set true for a total-size summary in addition to normal CLI progress.
    * @tinybuildOption stats
    */
   stats?: boolean;
@@ -608,7 +608,7 @@ export interface Config {
   budgets?: BuildBudgets;
 
   /**
-   * TASKS: start other programs with your app and stop them when Tinybuild closes. For example, start an API backend and wait until it is ready.
+   * TASKS: start other programs with your app and stop them when Tinybuild closes. The examples below need your own api.js, prepare.js or compile-engine.mjs. Enable only the tasks you supply; compiler examples include complete adapters.
    * @tinybuildOption tasks
    */
   tasks?: Record<string, TaskConfig>;
@@ -630,7 +630,7 @@ export interface Config {
   }>;
 
   /**
-   * Reject unknown config options instead of warning about them. Helps catch typos such as "minfy" instead of "minify".
+   * Reject unknown config options instead of warning about them. Helps catch typos such as "minfy" instead of "minify". false reports warnings; true makes these mistakes fail the command.
    * @tinybuildOption strictConfig
    */
   strictConfig?: boolean;
@@ -660,7 +660,7 @@ export interface Config {
   checks?: ProjectChecks;
 
   /**
-   * ELECTRON: package the app with its own desktop browser runtime. Debug launch: `tinybuild desktop=electron --devtools --inspect=9229`.
+   * ELECTRON: example settings for an app with its own desktop browser runtime. Debug launch: `tinybuild desktop=electron --devtools --inspect=9229`.
    * @tinybuildOption electron
    */
   electron?:
@@ -690,7 +690,7 @@ export interface Config {
       };
 
   /**
-   * TAURI: package a desktop app using the operating system's web view. Debug launch: `tinybuild desktop=tauri`.
+   * TAURI: example settings for a desktop app using the operating system's web view. Debug launch: `tinybuild desktop=tauri`.
    * @tinybuildOption tauri
    */
   tauri?:
@@ -707,7 +707,7 @@ export interface Config {
       };
 
   /**
-   * MOBILE: prepare, open or run Android/iOS apps using Capacitor. Live reload needs a development server; server.production must be false too. Debug Android: `tinybuild mobile=android --device emulator-5554`. --connection usb, emulator or lan chooses how it reaches your server. Debug iOS: `tinybuild mobile=ios --device <simulator-id>`. Use --connection lan for a physical iOS device.
+   * MOBILE: example settings to prepare, open or run Android/iOS apps using Capacitor. Live reload needs a development server; server.production must be false too. Debug Android: `tinybuild mobile=android --device emulator-5554`. --connection usb, emulator or lan chooses how it reaches your server. Debug iOS: `tinybuild mobile=ios --device <simulator-id>`. Use --connection lan for a physical iOS device.
    * @tinybuildOption mobile
    */
   mobile?:
@@ -762,7 +762,16 @@ export interface AppController {
 }
 /** Progress for a build format or copied assets, including output sizes and elapsed time. */
 export interface BuildProgress {
-  target: "browser" | "esm" | "node" | "commonjs" | "iife" | "types" | "assets";
+  target:
+    | "browser"
+    | "esm"
+    | "node"
+    | "commonjs"
+    | "iife"
+    | "types"
+    | "assets"
+    | "tasks";
+  task?: string;
   format?: string;
   phase: "start" | "end";
   durationMs?: number;
@@ -1156,7 +1165,7 @@ export interface BuildBudgets {
   growthBytes?: number;
 
   /**
-   * "error" fails the build if a limit is exceeded; "warn" only tells you. If you leave onExceed out, Tinybuild uses "warn".
+   * "warn" reports a limit being exceeded; "error" fails the build instead.
    * @tinybuildOption budgets.onExceed
    */
   onExceed?: "warn" | "error";
@@ -1244,10 +1253,16 @@ export interface TaskConfig {
   dependsOn?: string[];
 
   /**
-   * "service" stays running; "once" must finish before continuing.
+   * "service" stays running; "once" is a development setup step. "build" compiles files before esbuild, including production builds.
    * @tinybuildOption tasks.mode
    */
-  mode?: "once" | "service";
+  mode?: "once" | "service" | "build";
+
+  /**
+   * Write compiler output to TINYBUILD_TASK_OUTDIR inside your script. A direct compiler command can use {outdir} in args instead. Map each staged filename to its final path in this project. Tinybuild publishes these files only after the compiler succeeds.
+   * @tinybuildOption tasks.outputs
+   */
+  outputs?: Record<string, string>;
 
   /**
    * Wait until the program is ready before starting dependent tasks.
@@ -1256,19 +1271,19 @@ export interface TaskConfig {
   ready?: { url?: string; status?: number; stdout?: string; timeout?: number };
 
   /**
-   * Stop this setup task if it takes more than 60 seconds.
+   * Stop a once/build task after this many milliseconds (60000 = one minute).
    * @tinybuildOption tasks.timeout
    */
   timeout?: number;
 
   /**
-   * Restart this task when these files change.
+   * Files/folders to watch, relative to this task's cwd. Services restart on edits; build tasks skip unchanged input contents. Use actual paths rather than glob patterns.
    * @tinybuildOption tasks.watch
    */
   watch?: string[];
 
   /**
-   * Wait this many milliseconds after the last edit before restarting.
+   * Wait this many milliseconds before restarting a service after edits. Build tasks use server.delay to group edits before compiling.
    * @tinybuildOption tasks.delay
    */
   delay?: number;

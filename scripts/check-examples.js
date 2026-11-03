@@ -29,6 +29,9 @@ async function configs(directory) {
         "src-tauri",
         "electron",
         "mobile_dist",
+        ".tinybuild",
+        "target",
+        "generated",
       ].includes(entry.name)
     )
       output.push(...(await configs(path.join(directory, entry.name))));
@@ -84,6 +87,9 @@ export async function checkExamples({ inspectPage } = {}) {
                   "electron",
                   "src-tauri",
                   "mobile_dist",
+                  ".tinybuild",
+                  "target",
+                  "generated",
                 ].includes(part),
               ),
         });

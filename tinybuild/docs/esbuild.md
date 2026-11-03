@@ -20,6 +20,8 @@ The built-in plugins support:
 
 Use `plugins` for custom esbuild plugins. Same-name plugins and explicit loaders override the defaults; `includeDefaultPlugins: false` selects your own plugin set.
 
+Shader `.wgsl` and WebAssembly text `.wat`/`.wast` imports return strings. Binary `.wasm` imports emit a file and return its URL. Use the optional `tinybuild/client/wasm` helpers for loading modules and generated Emscripten wrappers. [C++ and Rust examples](wasm.md) demonstrate regular builds and offline HTML, plus compiler tasks that run before bundling.
+
 `copy` supports watched asset copying and removal of stale generated files. `assets` includes additional files in native distributions. See [asset_copy](../../examples/asset_copy/README.md) and [asset_pipeline](../../examples/asset_pipeline/README.md).
 
 ## Workers and portable HTML

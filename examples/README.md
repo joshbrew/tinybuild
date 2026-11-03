@@ -36,6 +36,8 @@ Prefer a separate project? `npx tinybuild init --list` lists shipped starters. U
 | [worker_pool](worker_pool/README.md)               | Queued RPC, transfers, timeouts and cancellation                   |
 | [sharedarraybuffers](sharedarraybuffers/README.md) | Cross-origin isolation and shared/transferred memory               |
 | [html_bundle](html_bundle/README.md)               | Portable HTML containing workers, styles and assets                |
+| [wasm_cpp](wasm_cpp/README.md)                     | C++ compiled to WASM, workers, separate assets and standalone HTML |
+| [wasm_rust](wasm_rust/README.md)                   | Rust WASM with generated JS/types and offline HTML                 |
 | [hot_hooks](hot_hooks/README.md)                   | State and cleanup hooks for script replacement                     |
 
 ## Servers and deployment
@@ -74,6 +76,7 @@ Prefer a separate project? `npx tinybuild init --list` lists shipped starters. U
 | [desktop_debug](desktop_debug/README.md)             | Desktop launch/debug shortcuts, window options and release profiles     |
 | [electron_sidecar](electron_sidecar/README.md)       | Packaged Node backend, private IPC, live reload and owned shutdown      |
 | [tauri_sidecar](tauri_sidecar/README.md)             | Bundled executable, target-aware builds and Rust-owned backend requests |
+| [cpp_sidecar](cpp_sidecar/README.md)                 | CMake C++ executable, Tauri IPC, native packaging and owned shutdown    |
 | [native_profiles](native_profiles/README.md)         | Shared identity, permissions, plugins and build profiles                |
 | [native_capabilities](native_capabilities/README.md) | Camera, file and notification presets with browser fallbacks            |
 | [native_lifecycle](native_lifecycle/README.md)       | App lifecycle, device checks, release verification and SSH presets      |

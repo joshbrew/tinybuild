@@ -1,0 +1,10 @@
+{
+  "compiler": "Rust 1.99.1, wasm-pack 0.15.1, wasm-bindgen 0.2.130",
+  "source": "0e2f0e729c59f4ee55ad15e25cad2f3c89316a149f528da2476be325224f2fe5",
+  "files": {
+    "engine.js": "e18c19c7420148105270f1ea2070ce35c525eeead5bbcbc3e02caf650ec9a8bd",
+    "engine_bg.wasm": "05d92006c46575a79f75cf61a3e253df87b360e673fc6ef2ab1a1026f82ce121",
+    "engine.d.ts": "93f8c06a9b14bcd1a3d01f59235f8d16bc15141c2239c1a2d17ed5e3601ade6e",
+    "engine_bg.wasm.d.ts": "3ac1617f71d84cc0355b26ece1832250e7de6ef097b621d92646e1076d1a2608"
+  }
+}

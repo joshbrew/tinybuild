@@ -2,11 +2,127 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import path from "node:path";
-import { pathToFileURL } from "node:url";
+import { pathToFileURL, fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
 import { bundle } from "../tinybuild/esbuild/bundler.js";
 import { fixture } from "./helpers.js";
 import { packager } from "../tinybuild/packager.js";
+import { serve } from "../tinybuild/node_server/server.js";
+import { loadConfig } from "../tinybuild/config.js";
+
+test(
+  "real C++ and Rust WASM demos run as separate assets and as isolated offline HTML",
+  { timeout: 30000 },
+  async (t) => {
+    const browser = await chromium.launch(
+      process.env.TINYBUILD_BROWSER
+        ? { executablePath: process.env.TINYBUILD_BROWSER, headless: true }
+        : process.platform === "win32"
+          ? { channel: "chrome", headless: true }
+          : { headless: true },
+    );
+    t.after(() => browser.close());
+    for (const name of ["wasm_cpp", "wasm_rust"]) {
+      const root = await fixture(t);
+      const source = new URL("../examples/" + name + "/", import.meta.url);
+      await fs.cp(fileURLToPath(source), root, {
+        recursive: true,
+        filter: (file) =>
+          !path
+            .relative(fileURLToPath(source), file)
+            .split(path.sep)
+            .some((part) =>
+              [
+                "dist",
+                "generated",
+                ".tinybuild",
+                "target",
+                "node_modules",
+              ].includes(part),
+            ),
+      });
+      const config = await loadConfig(
+        fileURLToPath(new URL("tinybuild.config.js", source)),
+      );
+      const app = await packager(
+        { ...config, build: true, server: false },
+        { cwd: root, tasks: { silent: true } },
+      );
+      await app.close();
+      const server = await serve({
+        ...config.server,
+        cwd: root,
+        port: 0,
+        host: "127.0.0.1",
+        hotreload: false,
+      });
+      const context = await browser.newContext();
+      const page = await context.newPage();
+      const errors = [],
+        requested = [];
+      page.on("pageerror", (error) => errors.push(error.message));
+      context.on("request", (request) => requested.push(request.url()));
+      try {
+        await page.goto(server.url + "/regular");
+        await page.waitForFunction(
+          () => document.querySelector("output")?.textContent === "30",
+        );
+        await page.locator("input").fill("2,3");
+        await page.getByRole("button", { name: "Calculate" }).click();
+        await page.waitForFunction(
+          () => document.querySelector("output")?.textContent === "13",
+        );
+        assert.ok(
+          requested.some((url) => url.endsWith(".wasm")),
+          name + " fetched its separate binary",
+        );
+        assert.deepEqual(errors, []);
+      } finally {
+        await context.close();
+        await server.close();
+      }
+      const destination = await fixture(t);
+      const standalone = path.join(destination, name + " portable # demo.html");
+      await fs.copyFile(app.bundles[0].browser.html, standalone);
+      if (!path.basename(root).startsWith("tinybuild-test-"))
+        throw new Error("Unsafe fixture cleanup");
+      await fs.rm(root, { recursive: true, force: true });
+      const offline = await browser.newContext({ offline: true });
+      const portable = await offline.newPage();
+      const network = [],
+        failures = [];
+      offline.on("request", (request) => network.push(request.url()));
+      portable.on("pageerror", (error) => failures.push(error.message));
+      try {
+        await portable.goto(pathToFileURL(standalone).href);
+        await portable.waitForFunction(
+          () => document.querySelector("output")?.textContent === "30",
+        );
+        await portable.locator("input").fill("3,4");
+        await portable.getByRole("button", { name: "Calculate" }).click();
+        await portable.waitForFunction(
+          () => document.querySelector("output")?.textContent === "25",
+        );
+        assert.match(
+          await portable.locator("body").textContent(),
+          /embedded inside this HTML/,
+        );
+        assert.deepEqual(failures, []);
+        assert.deepEqual(
+          network.filter(
+            (url) =>
+              !url.startsWith("data:") &&
+              !url.startsWith("blob:") &&
+              url !== pathToFileURL(standalone).href,
+          ),
+          [],
+        );
+      } finally {
+        await offline.close();
+      }
+    }
+  },
+);
 
 test("mixed HTML/CSS/source saves reload once and static saves cannot hide build errors", async (t) => {
   const javascript = "document.body.dataset.ready='yes';";

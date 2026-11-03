@@ -1,0 +1,24 @@
+body {
+  font: 18px system-ui;
+  color: #fef3c7;
+  background: #271b17;
+}
+main {
+  max-width: 800px;
+  margin: 7vh auto;
+  padding: 24px;
+}
+input,
+button {
+  padding: 10px;
+  font: inherit;
+  margin: 5px;
+}
+output {
+  display: block;
+  font-size: 2.5rem;
+  padding: 20px 0;
+}
+a {
+  color: #fbbf24;
+}

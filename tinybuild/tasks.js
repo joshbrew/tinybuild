@@ -26,8 +26,29 @@ export function taskOrder(tasks = {}) {
           task.args.some((arg) => typeof arg !== "string")))
     )
       throw new Error("Task requires a command and string arguments: " + name);
-    if (task.mode && !["once", "service"].includes(task.mode))
+    if (task.mode && !["once", "service", "build"].includes(task.mode))
       throw new Error("Unknown task mode: " + name);
+    if (task.mode === "build") {
+      if (
+        !task.outputs ||
+        typeof task.outputs !== "object" ||
+        Array.isArray(task.outputs) ||
+        !Object.keys(task.outputs).length ||
+        Object.entries(task.outputs).some(
+          ([source, target]) =>
+            !source || typeof target !== "string" || !target,
+        )
+      )
+        throw new Error(
+          "Build task needs outputs mapping staged filenames to project paths: " +
+            name,
+        );
+      for (const dependency of task.dependsOn || [])
+        if (tasks[dependency]?.mode !== "build")
+          throw new Error(
+            "Build tasks can depend only on other build tasks: " + name,
+          );
+    }
     for (const value of [task.timeout, task.ready?.timeout, task.delay])
       if (value !== undefined && (!Number.isFinite(value) || value < 0))
         throw new Error("Invalid task timeout/delay: " + name);
@@ -76,6 +97,10 @@ export async function startTasks(
   } = {},
 ) {
   const order = taskOrder(tasks);
+  if (order.some((name) => tasks[name].mode === "build"))
+    throw new Error(
+      "Use packager or the tinybuild CLI to run build tasks before esbuild",
+    );
   const records = new Map(),
     watchers = [],
     debounceTimers = new Set();

@@ -25,9 +25,13 @@ Use `--cfgpath custom.mjs` to select a config; CommonJS `.cjs` configs are suppo
 
 The configurator previews changes, preserves imports/comments/custom code, and backs up the file before saving. `--envFile .env.local` explicitly loads environment values before reading the config. The shipped [TypeScript config](../templates/tsconfig.json) explains browser, React, Node and declaration settings.
 
+In the [complete config](../templates/tinybuild.config.js), explanation blocks use `/* ... */`; optional settings use `//`. For example, uncomment `// bundleESM: true` to build modules. Default values stay visible for common settings, while optional objects, paths and names show examples to adapt. Leave the explanation blocks in place when enabling a setting.
+
 For agents and scripts, `options`, `preview`, `validate` and `check` support `--json`. `tinybuild check --json` builds without automatic dependency installation and checks configured output files and URLs; `--stage` includes native staging. `tinybuild dev --json` emits lifecycle events with the listening URL. Keep custom config/plugin and child-process logs on stderr when consuming JSON. Add `--agentGuide` during initialization to include project instructions. See the [configuration example](../../examples/config_workflow/README.md) and [agent guide](agents.md).
 
 ## Live reload and development tasks
+
+Use `tasks` for development services and one-time preparation. A task with `mode: "build"` runs before esbuild in development, production and `check`; its `watch` inputs let JavaScript-only edits skip the compiler. Map its staged files with `outputs` to publish them after success. See the [WASM and external compiler guide](wasm.md) and the [complete config](../templates/tinybuild.config.js).
 
 Use `tinybuild dev --debug` to trace grouped files and the quiet-window delay, queued saves during compilation, static-only refreshes, rebuild reasons and service replacements after config edits. It uses the existing `server.debug` setting, so request logs are enabled too. `--json` adds structured `reload` events with an `action`, file list and optional delay/services; readable logs stay on stderr. Tracing does not change the reload schedule.
 

@@ -165,6 +165,9 @@ try {
     "worker_types",
     "server_workflow",
     "native_shells",
+    "wasm_cpp",
+    "wasm_rust",
+    "cpp_sidecar",
   ]) {
     const directory = path.join(scratch, example);
     const call = (args) =>
@@ -183,7 +186,9 @@ try {
       call([
         "check",
         "--json",
-        ...(example === "native_shells" ? ["--stage"] : []),
+        ...(["native_shells", "cpp_sidecar"].includes(example)
+          ? ["--stage"]
+          : []),
         ...(example === "server_workflow"
           ? [
               "--config",

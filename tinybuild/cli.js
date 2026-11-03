@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { packager, defaultConfig } from "./packager.js";
+import { createBuildTasks } from "./build-tasks.js";
 import { parseArgs, get as rawArgs } from "./commands/command.js";
 import * as commands from "./commands/index.js";
 import { loadConfig, mergeConfig } from "./config.js";
@@ -662,6 +663,16 @@ async function executeTinybuild(args, options) {
     return result;
   }
   if (overrides.benchmark) {
+    const prerequisites = createBuildTasks(config.tasks, {
+      cwd,
+      ...options.tasks,
+      signal: options.signal,
+    });
+    try {
+      await prerequisites.run();
+    } finally {
+      await prerequisites.close();
+    }
     if (!config.bundler)
       throw new Error("Benchmark requires bundler configuration");
     const values = Array.isArray(config.bundler)
@@ -813,12 +824,13 @@ async function executeTinybuild(args, options) {
           iife: "☀️",
           types: "🪐",
           assets: "🗂️",
+          tasks: "🛠️",
         };
         const bytes = outputs.reduce((sum, output) => sum + output.bytes, 0);
         log(
           (icons[progress.target] || "📦") +
             (progress.target === "assets" ? " Copied " : " Built ") +
-            progress.target +
+            (progress.task ? "task " + progress.task : progress.target) +
             (progress.format ? " (" + progress.format + ")" : "") +
             ": " +
             (outputList(outputs) || "no emitted files") +

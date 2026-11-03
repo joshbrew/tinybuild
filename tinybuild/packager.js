@@ -43,6 +43,11 @@ import { packageNative, generatePWA } from "./native.js";
 import { resolveNativeConfig } from "./native-config.js";
 import { analyzeBuild, writeBuildReport } from "./diagnostics.js";
 import { startTasks, taskOrder } from "./tasks.js";
+import {
+  createBuildTasks,
+  buildTaskPaths,
+  developmentTasks,
+} from "./build-tasks.js";
 import { developmentURLs } from "./devices.js";
 import { mobileDevelopment } from "./mobile.js";
 import { desktopDevelopment } from "./desktop.js";
@@ -108,6 +113,21 @@ export async function packager(input = defaultConfig, options = {}) {
       throw new Error("Tinybuild startup aborted");
   };
   taskOrder(config.tasks);
+  let prerequisiteConfig;
+  let prerequisites;
+  async function prepareTasks(value = config) {
+    if (!prerequisites || !isDeepStrictEqual(prerequisiteConfig, value.tasks)) {
+      await prerequisites?.close();
+      prerequisiteConfig = value.tasks;
+      prerequisites = createBuildTasks(value.tasks, {
+        cwd,
+        ...options.tasks,
+        signal: nativeSignal,
+        onProgress: options.onProgress,
+      });
+    }
+    await prerequisites.run();
+  }
   let fingerprints = new Map();
   let builtFingerprints = new Map();
   let dependencyFiles = new Set();
@@ -274,6 +294,7 @@ export async function packager(input = defaultConfig, options = {}) {
         : []),
       ...(config.server?.ignore || []),
       ...(config.copy || []).map((item) => item.to),
+      ...buildTaskPaths(config.tasks, cwd).outputs,
       ...generatedFiles,
       ...(config.server?.pwa
         ? [
@@ -307,6 +328,21 @@ export async function packager(input = defaultConfig, options = {}) {
       ),
     });
     const started = performance.now();
+    await prepareTasks();
+    if (!workspace && config.tasks && !config.build) {
+      try {
+        workspace = await startTasks(developmentTasks(config.tasks), {
+          cwd,
+          signal: nativeSignal,
+          onError: options.onError,
+          ...options.tasks,
+        });
+        controller.tasks = workspace;
+      } catch (error) {
+        error.taskStartup = true;
+        throw error;
+      }
+    }
     if (watching && config.bundler !== false && !contexts)
       contexts = await createBuildContexts(buildConfig(), {
         onProgress: options.onProgress,
@@ -627,13 +663,15 @@ export async function packager(input = defaultConfig, options = {}) {
             await workspace?.close();
             workspace = undefined;
             if (closed) return;
-            if (next.tasks && !next.build)
-              workspace = await startTasks(next.tasks, {
+            if (next.tasks && !next.build) {
+              await prepareTasks(next);
+              workspace = await startTasks(developmentTasks(next.tasks), {
                 cwd,
-                signal: options.signal,
+                signal: nativeSignal,
                 onError: options.onError,
                 ...options.tasks,
               });
+            }
           }
           if (serverChanged) {
             await server?.close();
@@ -657,9 +695,9 @@ export async function packager(input = defaultConfig, options = {}) {
               await workspace?.close();
               workspace = undefined;
               if (previous.tasks && !previous.build)
-                workspace = await startTasks(previous.tasks, {
+                workspace = await startTasks(developmentTasks(previous.tasks), {
                   cwd,
-                  signal: options.signal,
+                  signal: nativeSignal,
                   onError: options.onError,
                   ...options.tasks,
                 });
@@ -694,6 +732,9 @@ export async function packager(input = defaultConfig, options = {}) {
         changes.some(
           (filename) =>
             dependencyFiles.has(path.resolve(filename)) ||
+            buildTaskPaths(config.tasks, cwd).inputs.some((input) =>
+              inside(input, path.resolve(filename)),
+            ) ||
             (config.copy || []).some((item) =>
               inside(path.resolve(cwd, item.from), path.resolve(filename)),
             ) ||
@@ -750,6 +791,7 @@ export async function packager(input = defaultConfig, options = {}) {
           path.resolve(cwd, filename),
         ),
         ...(config.copy || []).map((item) => path.resolve(cwd, item.from)),
+        ...buildTaskPaths(config.tasks, cwd).inputs,
       ],
       {
         ignoreInitial: true,
@@ -760,6 +802,7 @@ export async function packager(input = defaultConfig, options = {}) {
             watchPaths: [
               ...(config.server?.watch || []),
               ...(config.copy || []).map((item) => item.from),
+              ...buildTaskPaths(config.tasks, cwd).inputs,
             ],
           }),
         awaitWriteFinish: { stabilityThreshold: 50, pollInterval: 10 },
@@ -782,10 +825,17 @@ export async function packager(input = defaultConfig, options = {}) {
         !isWatchedFile(filename, {
           cwd,
           ignore: ignoredPaths(),
-          extensions: isConfig ? [] : config.server?.extensions || [],
+          extensions:
+            isConfig ||
+            buildTaskPaths(config.tasks, cwd).inputs.some((input) =>
+              inside(input, path.resolve(filename)),
+            )
+              ? []
+              : config.server?.extensions || [],
           watchPaths: [
             ...(config.server?.watch || []),
             ...(config.copy || []).map((item) => item.from),
+            ...buildTaskPaths(config.tasks, cwd).inputs,
           ],
         })
       )
@@ -825,6 +875,7 @@ export async function packager(input = defaultConfig, options = {}) {
       await cleanup(() => watcher?.close());
       await Promise.allSettled([...scheduledTasks]);
       await running?.catch(() => {});
+      await cleanup(() => prerequisites?.close());
       await cleanup(() => controller.native?.close?.());
       await cleanup(() => contexts?.dispose());
       await cleanup(() => server?.close());
@@ -839,10 +890,10 @@ export async function packager(input = defaultConfig, options = {}) {
     })());
   try {
     checkAborted();
-    if (config.tasks && !config.build) {
-      workspace = await startTasks(config.tasks, {
+    if (config.serve && config.tasks && !config.build) {
+      workspace = await startTasks(developmentTasks(config.tasks), {
         cwd,
-        signal: options.signal,
+        signal: nativeSignal,
         onError: options.onError,
         ...options.tasks,
       });
@@ -853,7 +904,7 @@ export async function packager(input = defaultConfig, options = {}) {
     try {
       await rebuild();
     } catch (error) {
-      if (!watching) throw error;
+      if (!watching || error.taskStartup) throw error;
       initialError = error;
     }
     if (

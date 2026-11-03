@@ -2,8 +2,8 @@ import fs from "node:fs";
 import { defaultBundler } from "./esbuild/bundler.js";
 import { defaultServer } from "./node_server/server.js";
 
-// The annotated template owns the explanations. Optional values are examples,
-// not defaults; actual defaults come from the runtime objects.
+// The annotated template owns the explanations. Common switches show defaults;
+// optional objects and paths remain examples. Read default metadata from runtime.
 export function optionReference(search = "") {
   let types = {};
   try {
@@ -21,8 +21,20 @@ export function optionReference(search = "") {
     .split(/\r?\n/);
   const options = [];
   let group = "",
-    comments = [];
+    comments = [],
+    block = false;
   for (const original of lines) {
+    const trimmed = original.trim();
+    if (block || trimmed.startsWith("/*")) {
+      const text = trimmed
+        .replace(/^\/\*\*?\s*/, "")
+        .replace(/\s*\*\/$/, "")
+        .replace(/^\*\s?/, "")
+        .trim();
+      block = !trimmed.includes("*/");
+      if (text) comments.push(text);
+      continue;
+    }
     const line = original.replace(/^(\s*)\/\/ ?/, "$1");
     const candidate = /^(\s*)([a-z_$][\w$]*):\s*(.*)/.exec(line);
     const setting =

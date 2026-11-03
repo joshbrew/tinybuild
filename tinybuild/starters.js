@@ -34,6 +34,20 @@ export const starterRecipes = [
     name: "native_shells",
     description: "Electron, Tauri, Android and iOS staging without SDKs.",
   },
+  {
+    name: "wasm_cpp",
+    description:
+      "C++ WASM in a worker, separate assets and standalone offline HTML.",
+  },
+  {
+    name: "wasm_rust",
+    description:
+      "Rust WASM with generated JavaScript/types and standalone HTML.",
+  },
+  {
+    name: "cpp_sidecar",
+    description: "CMake C++ executable packaged behind a Tauri interface.",
+  },
 ];
 
 export async function scaffoldWorker(
