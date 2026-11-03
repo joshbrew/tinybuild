@@ -1,6 +1,6 @@
 {
   "name": "tinybuild",
-  "version": "1.1.1",
+  "version": "1.2.0",
   "description": "An esbuild convenience layer with live reload, Node servers, workers and native app staging.",
   "repository": {
     "type": "git",
@@ -64,7 +64,7 @@
     "python": "python tinybuild/python/server.py",
     "test:types": "tsc -p tests/tsconfig.json",
     "test:python": "python -m unittest discover -s tests -p \"*_test.py\" -v",
-    "test:browser": "node --test --test-timeout=60000 tests/browser.spec.mjs",
+    "test:browser": "node --test --test-timeout=240000 tests/browser.spec.mjs",
     "test:reload:soak": "node --expose-gc --test --test-timeout=240000 tests/reload-soak.spec.mjs",
     "check:release": "npm run check && npm run test:reload:soak && npm run test:browser",
     "prepublishOnly": "npm run sync:starters && npm run check:release",

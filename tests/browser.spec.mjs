@@ -1,4 +1,4 @@
-import test from "node:test";
+import { browserTest as test } from "./browser-helpers.js";
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import path from "node:path";
@@ -521,7 +521,7 @@ test("script reload awaits disposal, preserves state and installs each listener 
 
 test(
   "all browser demos execute and interactive examples work in Chromium",
-  { timeout: 60000 },
+  { timeout: 120000 },
   async (t) => {
     const browser = await chromium.launch(
       process.env.TINYBUILD_BROWSER

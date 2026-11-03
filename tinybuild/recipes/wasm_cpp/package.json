@@ -8,6 +8,6 @@
     "check": "tinybuild check"
   },
   "devDependencies": {
-    "tinybuild": "^1.1.1"
+    "tinybuild": "^1.2.0"
   }
 }
