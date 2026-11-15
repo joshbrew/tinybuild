@@ -11,6 +11,6 @@
   },
   "name": "tinybuild-app",
   "devDependencies": {
-    "tinybuild": "^1.2.0"
+    "tinybuild": "^1.2.1"
   }
 }
