@@ -192,10 +192,10 @@ export async function packager(input = defaultConfig, options = {}) {
     const next = new Map();
     const files = [];
     const dependencies = new Set();
-    for (const group of results)
-      for (const result of Object.values(group)) {
+    for (const { config: buildOptions, ...targets } of results)
+      for (const result of Object.values(targets)) {
         if (!result?.metafile) continue;
-        const buildCwd = group.config.absWorkingDir || cwd;
+        const buildCwd = buildOptions.absWorkingDir || cwd;
         for (const filename of Object.keys(result.metafile.inputs))
           dependencies.add(path.resolve(buildCwd, filename));
         for (const filename of Object.keys(result.metafile.outputs)) {
@@ -353,12 +353,12 @@ export async function packager(input = defaultConfig, options = {}) {
         : watching
           ? await contexts.rebuild()
           : await bundle(buildConfig(), { onProgress: options.onProgress });
-    const builtFiles = results.flatMap((group) =>
-      Object.values(group).flatMap((result) =>
-        result?.metafile && group.config.write !== false
+    const builtFiles = results.flatMap(({ config: buildOptions, ...targets }) =>
+      Object.values(targets).flatMap((result) =>
+        result?.metafile && buildOptions.write !== false
           ? [
               ...Object.keys(result.metafile.outputs).map((file) =>
-                path.resolve(group.config.absWorkingDir || cwd, file),
+                path.resolve(buildOptions.absWorkingDir || cwd, file),
               ),
               ...(result.htmlFiles || (result.html ? [result.html] : [])),
               ...(result.gzipFiles || []),
@@ -394,7 +394,7 @@ export async function packager(input = defaultConfig, options = {}) {
     controller.bundles = results;
     if (server) {
       const html = results
-        .flatMap((group) => Object.values(group))
+        .flatMap(({ config, ...targets }) => Object.values(targets))
         .find((result) => result?.html)?.html;
       if (html)
         server.setStartpage(
@@ -914,7 +914,7 @@ export async function packager(input = defaultConfig, options = {}) {
     ) {
       checkAborted();
       const html = controller.bundles
-        .flatMap((result) => Object.values(result))
+        .flatMap(({ config, ...targets }) => Object.values(targets))
         .find((result) => result?.html)?.html;
       server = await serve({
         cwd,

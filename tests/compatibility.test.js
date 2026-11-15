@@ -2,10 +2,64 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import path from "node:path";
-import { fixture } from "./helpers.js";
+import { fixture, until } from "./helpers.js";
 import { loadConfig } from "../tinybuild/config.js";
 import { packager } from "../tinybuild/packager.js";
 import { bundle, normalizeBuildOptions } from "../tinybuild/esbuild/bundler.js";
+import { stageWeb } from "../tinybuild/native.js";
+
+test("explicit esbuild metafile option works through multi-format dev builds and staging", async (t) => {
+  const cwd = await fixture(t, {
+    "index.html": '<script src="/dist/index.js"></script>',
+    "src/index.js": 'export const label = "initial";',
+  });
+  const config = {
+    bundler: {
+      entryPoints: ["src/index.js"],
+      outfile: "dist/index",
+      bundleBrowser: true,
+      bundleESM: true,
+      bundleCommonJS: { platform: "node" },
+      metafile: true,
+      autoInstall: false,
+    },
+    server: { host: "127.0.0.1", port: 0, pwa: "service-worker.js" },
+  };
+  const errors = [];
+  const app = await packager(config, {
+    cwd,
+    onError: (error) => errors.push(error),
+  });
+  t.after(() => app.close());
+  assert.deepEqual(errors, []);
+  const url = app.server.url;
+  assert.equal((await fetch(url + "/_tinybuild/ready")).status, 200);
+  assert.equal(app.bundles[0].config.metafile, true);
+  assert.deepEqual(app.report.outputs.map((output) => output.path).sort(), [
+    "dist/index.cjs",
+    "dist/index.esm.js",
+    "dist/index.js",
+  ]);
+  const worker = await fetch(url + "/service-worker.js");
+  assert.equal(worker.status, 200);
+  assert.match(await worker.text(), /\/dist\/index\.js/);
+
+  await fs.writeFile(
+    path.join(cwd, "src/index.js"),
+    'export const label = "edited";',
+  );
+  await until(() => app.stats.builds > 1);
+  const response = await fetch(url + "/dist/index.esm.js");
+  assert.equal(response.status, 200);
+  assert.match(await response.text(), /edited/);
+  assert.deepEqual(errors, []);
+
+  await stageWeb(config, app.bundles, "staged", { cwd });
+  assert.match(
+    await fs.readFile(path.join(cwd, "staged/dist/index.esm.js"), "utf8"),
+    /edited/,
+  );
+});
 
 test("Node targets leave native packages to Node unless package bundling is explicitly requested", async (t) => {
   const cwd = await fixture(t, {

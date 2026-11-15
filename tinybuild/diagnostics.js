@@ -12,9 +12,9 @@ export async function analyzeBuild(
   const contents = new Map();
   const inputs = new Map();
   const compressedFiles = new Map();
-  for (const group of results) {
-    const root = group.config?.absWorkingDir || cwd;
-    for (const [target, result] of Object.entries(group)) {
+  for (const { config, ...targets } of results) {
+    const root = config?.absWorkingDir || cwd;
+    for (const [target, result] of Object.entries(targets)) {
       if (!result?.metafile) continue;
       for (const filename of result.gzipFiles || [])
         compressedFiles.set(

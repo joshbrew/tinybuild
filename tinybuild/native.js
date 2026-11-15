@@ -57,7 +57,7 @@ export async function stageWeb(
 ) {
   const directory = path.resolve(cwd, destination);
   const generatedHTML = results
-    .flatMap((group) => Object.values(group))
+    .flatMap(({ config, ...targets }) => Object.values(targets))
     .find((result) => result?.html)?.html;
   const html = generatedHTML
     ? path.resolve(cwd, generatedHTML)
@@ -92,11 +92,11 @@ export async function stageWeb(
     extraAssets.add(file);
     assetRoots.set(file, root);
   }
-  for (const group of results)
-    for (const result of Object.values(group))
+  for (const { config: buildOptions, ...targets } of results)
+    for (const result of Object.values(targets))
       if (result?.metafile)
         for (const filename of Object.keys(result.metafile.outputs))
-          files.add(path.resolve(group.config.absWorkingDir || cwd, filename));
+          files.add(path.resolve(buildOptions.absWorkingDir || cwd, filename));
   if (!results.length)
     for (const filename of await walk(outputDirectory(config.bundler, cwd)))
       files.add(filename);
@@ -745,12 +745,12 @@ export async function generatePWA({
   results = [],
 } = {}) {
   const publicRoot = path.resolve(cwd, root);
-  const files = results.flatMap((group) =>
-    Object.values(group).flatMap((result) =>
+  const files = results.flatMap(({ config, ...targets }) =>
+    Object.values(targets).flatMap((result) =>
       result?.metafile
         ? [
             ...Object.keys(result.metafile.outputs).map((file) =>
-              path.resolve(group.config.absWorkingDir || cwd, file),
+              path.resolve(config.absWorkingDir || cwd, file),
             ),
             ...(result.htmlFiles || (result.html ? [result.html] : [])),
           ]
