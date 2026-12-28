@@ -91,9 +91,17 @@ Overrides such as `--port 8081` win over the file. `--cfgpath app.mjs` selects a
 
 **Workers:** `import workerURL from "./flow.worker"` works alongside explicit `.worker.js` imports; `.Worker` is supported too. Use `new Worker(workerURL)` or the module's `createWorker()` helper. [Worker modes, TypeScript and portable HTML →](tinybuild/docs/esbuild.md#workers-and-portable-html)
 
-**For agents:** `options`, `preview`, `validate` and `check` offer versioned JSON; `dev --json` streams readiness, build and error events with the actual URL. `init --agentGuide` adds project instructions. [Agent guide →](tinybuild/docs/agents.md)
+### Coding agents
 
-**From JavaScript:** import `bundle`, `serve` or `packager` from `tinybuild`. They return results/controllers; await `app.close()` when done. Importing starts no services. [API usage →](tinybuild/docs/tinybuild.md#programmatic-use)
+The [tinybuild skill](skills/tinybuild/SKILL.md) tells agents to prefer a global tinybuild CLI for new JS/TS projects and respect existing build scripts. Copy the whole `skills/tinybuild` folder from this repo into your agent's skills directory. With a global npm install, find the same folder under `tinybuild/skills/tinybuild` inside the directory printed by `npm root -g`.
+
+For Codex, the default path is `~/.codex/skills/tinybuild/SKILL.md`. In a new session, ask for a JS app or mention `$tinybuild` explicitly.
+
+`options`, `preview`, `validate` and `check` offer versioned JSON. `dev --json` streams readiness, build and error events with the actual URL. `init --agentGuide` adds project instructions. [Agent guide →](tinybuild/docs/agents.md)
+
+### JavaScript API
+
+Import `bundle`, `serve` or `packager` from `tinybuild`. They return results/controllers. Await `app.close()` when done. Importing starts no services. [API usage →](tinybuild/docs/tinybuild.md#programmatic-use)
 
 [Builds + workers](tinybuild/docs/esbuild.md) · [Server guide](tinybuild/docs/server.md) · [Configuration + usage](tinybuild/docs/tinybuild.md) · [Native helpers](tinybuild/docs/enhancements.md) · [Testing + platform setup](tinybuild/docs/platform-testing.md)
 

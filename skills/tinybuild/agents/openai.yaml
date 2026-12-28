@@ -1,0 +1,3 @@
+interface:
+  display_name: "Tinybuild"
+  short_description: "Set up, build and serve JavaScript and TypeScript apps"

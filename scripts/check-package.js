@@ -61,6 +61,9 @@ try {
     cwd: scratch,
     stdio: "pipe",
   });
+  await fs.access(
+    path.join(scratch, "node_modules/tinybuild/skills/tinybuild/SKILL.md"),
+  );
   const cli = path.join(
     scratch,
     "node_modules/tinybuild/tinybuild/bin/global.js",
