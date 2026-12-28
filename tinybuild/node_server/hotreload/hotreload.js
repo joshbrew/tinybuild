@@ -40,7 +40,7 @@ export class HotReload {
       this.config.socket_protocol,
     );
   }
-  handleEvents(request, response) {
+  async handleEvents(request, response) {
     if (request.method !== "GET") {
       response.writeHead(405);
       response.end();
@@ -54,9 +54,19 @@ export class HotReload {
       response.end();
       return;
     }
+    if (this.pendingBuild) {
+      response.setTimeout(0);
+      await this.pendingBuild.promise;
+      if (response.destroyed || response.writableEnded) return;
+      if (this.config.responseTimeout)
+        response.setTimeout(this.config.responseTimeout);
+    }
     response.writeHead(200, {
       "Content-Type": "text/event-stream",
       "Cache-Control": "no-store",
+      // End the underlying connection with the stream so a reconnect
+      // cannot reuse the old server's socket while it is draining.
+      Connection: "close",
       "X-Accel-Buffering": "no",
     });
     response.write(": connected\n\n");

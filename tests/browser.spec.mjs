@@ -5,7 +5,7 @@ import path from "node:path";
 import { pathToFileURL, fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
 import { bundle } from "../tinybuild/esbuild/bundler.js";
-import { fixture } from "./helpers.js";
+import { fixture, until } from "./helpers.js";
 import { packager } from "../tinybuild/packager.js";
 import { serve } from "../tinybuild/node_server/server.js";
 import { loadConfig } from "../tinybuild/config.js";
@@ -850,8 +850,8 @@ test("desktop development CSP permits live reload and imported WebAssembly in Ch
   assert.deepEqual(errors, []);
 });
 
-test("reload clients recover fresh content after a server config restart on the same port", async (t) => {
-  for (const transport of ["ws", "sse"]) {
+for (const transport of ["ws", "sse"]) {
+  test(`${transport} reload clients recover fresh content after a server config restart on the same port`, async (t) => {
     let app, browser;
     const definition = (label) => ({
       bundler: {
@@ -891,7 +891,10 @@ test("reload clients recover fresh content after a server config restart on the 
       await page.waitForFunction(
         () => document.querySelector("output")?.textContent === "before",
       );
-      await page.waitForTimeout(100);
+      const reload = app.server.SOCKETS.hotreload;
+      await until(() =>
+        transport === "ws" ? reload.wss.clients.size : reload.events.size,
+      );
       await fs.writeFile(
         path.join(root, "tinybuild.config.mjs"),
         "export default " + JSON.stringify(definition("after")),
@@ -900,9 +903,10 @@ test("reload clients recover fresh content after a server config restart on the 
         () => document.querySelector("output")?.textContent === "after",
       );
       assert.equal(app.server.url, url);
+      assert.notEqual(app.server.SOCKETS.hotreload, reload);
     } finally {
       await browser?.close();
       await app?.close();
     }
-  }
-});
+  });
+}

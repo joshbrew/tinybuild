@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
+import http from "node:http";
 import path from "node:path";
 import { once } from "node:events";
 import vm from "node:vm";
@@ -137,6 +138,69 @@ for (const mode of ["simultaneous", "staggered"]) {
     );
   });
 }
+
+test("a replacement server accepts reload clients only after its first build finishes", async (t) => {
+  const config = {
+    bundler: {
+      entryPoints: ["index.js"],
+      outfile: "dist/index",
+      autoInstall: false,
+    },
+    server: { host: "127.0.0.1", port: 0 },
+  };
+  const configPath = "tinybuild.config.mjs";
+  const gate = Promise.withResolvers();
+  let app, ws, events;
+  t.after(async () => {
+    gate.resolve();
+    events?.destroy();
+    ws?.terminate();
+    await app?.close();
+  });
+  const cwd = await fixture(t, {
+    "index.js": "console.log(LABEL);",
+    [configPath]: "export default " + JSON.stringify(config),
+  });
+  const plugin = {
+    name: "hold-replacement-build",
+    setup(build) {
+      build.onStart(() => gate.promise);
+    },
+  };
+  app = await packager(config, {
+    cwd,
+    configPath,
+    overrides: { bundler: { plugins: [plugin] } },
+  });
+  const original = app.server;
+  const next = {
+    server: { ...config.server, headers: { "X-Revision": "new" } },
+    bundler: { ...config.bundler, define: { LABEL: "42" } },
+  };
+  await fs.writeFile(
+    path.join(cwd, configPath),
+    "export default " + JSON.stringify(next),
+  );
+  await until(() => app.server && app.server !== original);
+  const { SERVER, url, SOCKETS } = app.server;
+  assert.equal(url, original.url);
+  // Observe both requests arriving at the new listener before releasing esbuild.
+  const upgrade = once(SERVER, "upgrade");
+  const stream = once(SERVER, "request");
+  ws = new WebSocket(url.replace("http:", "ws:") + "/hotreload");
+  const opened = once(ws, "open");
+  events = http.get(url + "/hotreload/events");
+  const connected = once(events, "response");
+  await Promise.all([upgrade, stream]);
+  assert.equal(SOCKETS.hotreload.wss.clients.size, 0);
+  assert.equal(SOCKETS.hotreload.events.size, 0);
+  gate.resolve();
+  await Promise.all([opened, connected]);
+  assert.match(
+    (await request(SERVER, "/dist/index.js")).body,
+    /console.log\(42\)/,
+  );
+});
 
 test("saves during an active build publish the final outputs once and recover from an intermediate syntax error", async (t) => {
   let app, release;

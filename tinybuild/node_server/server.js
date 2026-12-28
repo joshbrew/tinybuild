@@ -647,7 +647,7 @@ export async function serve(config = {}, BUILD_PROCESS) {
       if (cfg.python_node !== undefined) cfg.python_node = sockets.python.port;
       sockets.py_client = new PythonClient(cfg, sockets.python);
     }
-    server.on("upgrade", (request, socket, head) => {
+    server.on("upgrade", async (request, socket, head) => {
       if (
         cfg.allowedOrigins &&
         !cfg.allowedOrigins.includes(request.headers.origin)
@@ -688,6 +688,14 @@ export async function serve(config = {}, BUILD_PROCESS) {
       ) {
         socket.destroy();
         return;
+      }
+      if (target === sockets.hotreload && target.pendingBuild) {
+        // Until ws takes ownership, the browser can abandon the upgrade.
+        const disconnect = () => socket.destroy();
+        socket.once("error", disconnect);
+        await target.pendingBuild.promise;
+        socket.off("error", disconnect);
+        if (socket.destroyed) return;
       }
       target.wss.handleUpgrade(request, socket, head, (ws) =>
         target.wss.emit("connection", ws, request),

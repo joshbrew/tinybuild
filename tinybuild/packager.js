@@ -723,9 +723,20 @@ export async function packager(input = defaultConfig, options = {}) {
         controller.tasks = workspace;
         config = next;
         configurationFailed = false;
-        if (watching) await refreshWatcher();
-        rebuildStarted = true;
-        await rebuild(changes);
+        // Reconnecting clients navigate as soon as the handshake completes.
+        // Keep the new port bound, but don't let them race the output writes.
+        const reload = serverChanged && server?.SOCKETS.hotreload;
+        if (reload) reload.pendingBuild = Promise.withResolvers();
+        try {
+          if (watching) await refreshWatcher();
+          rebuildStarted = true;
+          await rebuild(changes);
+        } finally {
+          if (reload) {
+            reload.pendingBuild.resolve();
+            delete reload.pendingBuild;
+          }
+        }
       } else if (
         failedBuild ||
         unsettledBuild ||
